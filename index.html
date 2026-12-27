@@ -76,47 +76,27 @@ select, input { background:#0b1020; color:#f8fafc; border:1px solid #334155; bor
 const PREFIX = 'trinity-duel-v1-';
 let peer = null, hostConn = null, conns = [];
 let isHost = false, myId = null, roomCode = '';
-let state = {
-started: false,
-turn: 0,
-players: [], // {id, name, deck, lp, mana}
-logs: []
-};
+let state = { started: false, turn: 0, players: [], logs: [] };
 const $ = (id) => document.getElementById(id);
-const addLog = (msg) => {
-state.logs.unshift(msg);
-if (state.logs.length > 30) state.logs.pop();
-};
-const broadcast = () => {
-if (!isHost) return;
-render();
-conns.forEach(c => { if (c.open) c.send({ type: 'state', state }); });
-};
+const addLog = (msg) => { state.logs.unshift(msg); if (state.logs.length > 30) state.logs.pop(); };
+const broadcast = () => { if (!isHost) return; render(); conns.forEach(c => { if (c.open) c.send({ type: 'state', state }); }); };
 const render = () => {
 if (!state.started) {
 ('lobby').classList.remove('hide');('game').classList.add('hide');
 const names = state.players.map(p => ${p.name}(${p.deck})).join(' / ');
-$('lobbyStatus').textContent = roomCode
-? 部屋番号: ${roomCode} ｜ 参加中(${state.players.length}/3): ${names}
-: '待機中...';
-if (isHost && state.players.length >= 2) {
-$('startArea').classList.remove('hide');
-}
+$('lobbyStatus').textContent = roomCode ? 部屋番号: ${roomCode} ｜ 参加中(${state.players.length}/3): ${names} : '待機中...';
+if (isHost && state.players.length >= 2) $('startArea').classList.remove('hide');
 return;
 }
 $('lobby').classList.add('hide');
 ('game').classList.remove('hide');('roomLabel').textContent = 部屋番号: ${roomCode}（あなたは ${state.players.find(p => p.id === myId)?.name || ''}）;
 const cur = state.players[state.turn];
 const isMyTurn = cur && cur.id === myId;
-$('turnBanner').textContent = cur
-? (isMyTurn ? ★ あなたのターン！（マナ: ${cur.mana}） : ${cur.name} のターン（待機中）)
-: 'ゲーム終了';
-$('players').innerHTML = state.players.map((p, idx) => <div class="card ${idx === state.turn ? 'turn' : ''} ${p.id === myId ? 'me' : ''} ${p.lp <= 0 ? 'dead' : ''}"> <div> <strong>${p.name}</strong>${p.id === myId ? '<span class="badge">YOU</span>' : ''} <div style="font-size:11px; color:#94a3b8;">${p.deck} ｜ マナ: ${p.mana}</div> </div> <div class="hp">LP ${p.lp}</div> </div>).join('');
+$('turnBanner').textContent = cur ? (isMyTurn ? ★ あなたのターン！（マナ: ${cur.mana}） : ${cur.name} のターン（待機中）) : 'ゲーム終了';
+$('players').innerHTML = state.players.map((p, idx) => <div class="card ${idx === state.turn ? 'turn' : ''} ${p.id === myId ? 'me' : ''} ${p.lp <= 0 ? 'dead' : ''}"><div><strong>${p.name}</strong>${p.id === myId ? '<span class="badge">YOU</span>' : ''}<div style="font-size:11px; color:#94a3b8;">${p.deck} ｜ マナ: ${p.mana}</div></div><div class="hp">LP ${p.lp}</div></div>).join('');
 const targetSel = $('targetSel');
 const prev = targetSel.value;
-targetSel.innerHTML = state.players
-.filter(p => p.id !== myId && p.lp > 0)
-.map(p => <option value="${p.id}">${p.name} (LP ${p.lp})</option>).join('');
+targetSel.innerHTML = state.players.filter(p => p.id !== myId && p.lp > 0).map(p => <option value="${p.id}">${p.name} (LP ${p.lp})</option>).join('');
 if ([...targetSel.options].some(o => o.value === prev)) targetSel.value = prev;
 const aliveOthers = targetSel.options.length > 0;
 $('actAtk').disabled = !isMyTurn || !aliveOthers || cur.mana < 1;
@@ -127,10 +107,7 @@ $('log').innerHTML = state.logs.map(t => <div>・${t}</div>).join('');
 };
 const nextAliveTurn = () => {
 const alive = state.players.filter(p => p.lp > 0);
-if (alive.length <= 1) {
-addLog(🏆 勝者: ${alive[0] ? alive[0].name : '引き分け'}！);
-return;
-}
+if (alive.length <= 1) { addLog(勝者: ${alive[0] ? alive[0].name : '引き分け'}！); return; }
 for (let i = 1; i <= state.players.length; i++) {
 const idx = (state.turn + i) % state.players.length;
 if (state.players[idx].lp > 0) {
@@ -153,7 +130,7 @@ if (!tgt || cur.mana < cost) return;
 cur.mana -= cost;
 tgt.lp = Math.max(0, tgt.lp - dmg);
 addLog(${cur.name} → ${tgt.name} に ${dmg} ダメージ！);
-if (tgt.lp === 0) addLog(💀 ${tgt.name} が脱落！);
+if (tgt.lp === 0) addLog(${tgt.name} が脱落！);
 } else if (act.kind === 'charge') {
 cur.mana = Math.min(10, cur.mana + 2);
 cur.lp += 400;
@@ -168,37 +145,30 @@ if (isHost) handleAction(myId, act);
 else if (hostConn && hostConn.open) hostConn.send({ type: 'action', act });
 };
 $('createBtn').onclick = () => {
+if (typeof Peer === 'undefined') { $('lobbyStatus').textContent = '通信機能(PeerJS)の読み込みに失敗しました。電波を確認して再読み込みしてください。'; return; }
 const name = $('name').value.trim() || 'P1';
 const deck = $('deck').value;
 roomCode = String(Math.floor(100000 + Math.random() * 900000));
 isHost = true;
 $('lobbyStatus').textContent = '部屋を作成中...';
 peer = new Peer(PREFIX + roomCode);
-peer.on('open', (id) => {
-myId = id;
-state.players = [{ id, name, deck, lp: 8000, mana: 3 }];
-render();
-});
+peer.on('open', (id) => { myId = id; state.players = [{ id, name, deck, lp: 8000, mana: 3 }]; render(); });
 peer.on('connection', (conn) => {
 conn.on('data', (data) => {
 if (data.type === 'join') {
-if (state.started || state.players.length >= 3) {
-conn.send({ type: 'full' });
-return;
-}
+if (state.started || state.players.length >= 3) { conn.send({ type: 'full' }); return; }
 conns.push(conn);
 state.players.push({ id: conn.peer, name: data.name, deck: data.deck, lp: 8000, mana: 3 });
 broadcast();
-} else if (data.type === 'action') {
-handleAction(conn.peer, data.act);
-}
+} else if (data.type === 'action') { handleAction(conn.peer, data.act); }
 });
 });
 peer.on('error', (err) => { $('lobbyStatus').textContent = '接続エラー: ' + err.type; });
 };
 $('joinBtn').onclick = () => {
+if (typeof Peer === 'undefined') { $('lobbyStatus').textContent = '通信機能(PeerJS)の読み込みに失敗しました。再読み込みしてください。'; return; }
 const code = $('roomInput').value.trim();
-if (code.length < 4) return $('lobbyStatus').textContent = '6桁の部屋番号を入力してください';
+if (code.length < 4) { $('lobbyStatus').textContent = '6桁の部屋番号を入力してください'; return; }
 const name = $('name').value.trim() || 'ゲスト';
 const deck = $('deck').value;
 roomCode = code;
@@ -208,27 +178,15 @@ peer = new Peer();
 peer.on('open', (id) => {
 myId = id;
 hostConn = peer.connect(PREFIX + code);
-hostConn.on('open', () => {
-hostConn.send({ type: 'join', name, deck });
-});
+hostConn.on('open', () => { hostConn.send({ type: 'join', name, deck }); });
 hostConn.on('data', (data) => {
-if (data.type === 'state') {
-state = data.state;
-render();
-} else if (data.type === 'full') {
-$('lobbyStatus').textContent = '部屋が満員か、既に対戦が始まっています';
-}
+if (data.type === 'state') { state = data.state; render(); }
+else if (data.type === 'full') { $('lobbyStatus').textContent = '部屋が満員か、既に対戦が始まっています'; }
 });
 });
 peer.on('error', () => { $('lobbyStatus').textContent = '部屋が見つかりませんでした'; });
 };
-$('startGameBtn').onclick = () => {
-if (!isHost) return;
-state.started = true;
-state.turn = 0;
-addLog(対戦開始！（参加: ${state.players.length}人）);
-broadcast();
-};
+$('startGameBtn').onclick = () => { if (!isHost) return; state.started = true; state.turn = 0; addLog(対戦開始！（参加: ${state.players.length}人）); broadcast(); };
 ('actAtk').onclick = () => sendAction({ kind: 'atk', targetId:('targetSel').value });
 ('actDrain').onclick = () => sendAction({ kind: 'drain', targetId:('targetSel').value });
 ('actCharge').onclick = () => sendAction({ kind: 'charge' });('actEnd').onclick = () => sendAction({ kind: 'end' });
