@@ -30,7 +30,7 @@ select, input { background:#0b1020; color:#f8fafc; border:1px solid #334155; bor
 </head>
 <body>
 <div class="box">
-<h1>TRINITY DUEL <span class="badge">ONLINE</span></h1>
+<h1>TRINITY DUEL <span class="badge">ONLINE v5</span></h1>
 <p>3人戦・部屋番号で合流（LP 8000 / 9デッキ / ターン制）</p>
 <div id="lobby">
 <div class="row">
@@ -73,18 +73,19 @@ select, input { background:#0b1020; color:#f8fafc; border:1px solid #334155; bor
 </div>
 </div>
 <script>
-const PREFIX = 'trinity-duel-v1-';
+const PREFIX = 'td-v5-';
 let peer = null, hostConn = null, conns = [];
 let isHost = false, myId = null, roomCode = '';
 let state = { started: false, turn: 0, players: [], logs: [] };
 const $ = (id) => document.getElementById(id);
+const setStatus = (t) => { $('lobbyStatus').textContent = t; };
 const addLog = (msg) => { state.logs.unshift(msg); if (state.logs.length > 30) state.logs.pop(); };
 const broadcast = () => { if (!isHost) return; render(); conns.forEach(c => { if (c.open) c.send({ type: 'state', state }); }); };
 const render = () => {
 if (!state.started) {
 ('lobby').classList.remove('hide');('game').classList.add('hide');
 const names = state.players.map(p => ${p.name}(${p.deck})).join(' / ');
-$('lobbyStatus').textContent = roomCode ? 部屋番号: ${roomCode} ｜ 参加中(${state.players.length}/3): ${names} : '待機中...';
+setStatus(roomCode ? 部屋番号: ${roomCode} ｜ 参加中(${state.players.length}/3): ${names} : '待機中...');
 if (isHost && state.players.length >= 2) $('startArea').classList.remove('hide');
 return;
 }
@@ -144,14 +145,16 @@ const sendAction = (act) => {
 if (isHost) handleAction(myId, act);
 else if (hostConn && hostConn.open) hostConn.send({ type: 'action', act });
 };
+window.addEventListener('error', (e) => setStatus('画面エラー: ' + e.message));
 $('createBtn').onclick = () => {
-if (typeof Peer === 'undefined') { $('lobbyStatus').textContent = '通信機能(PeerJS)の読み込みに失敗しました。電波を確認して再読み込みしてください。'; return; }
+setStatus('部屋を作成中...');
+if (typeof Peer === 'undefined') return setStatus('PeerJSの読み込みに失敗しました。再読み込みしてください。');
 const name = $('name').value.trim() || 'P1';
 const deck = $('deck').value;
 roomCode = String(Math.floor(100000 + Math.random() * 900000));
 isHost = true;
-$('lobbyStatus').textContent = '部屋を作成中...';
-peer = new Peer(PREFIX + roomCode);
+if (peer) peer.destroy();
+peer = new Peer(PREFIX + roomCode, { debug: 1 });
 peer.on('open', (id) => { myId = id; state.players = [{ id, name, deck, lp: 8000, mana: 3 }]; render(); });
 peer.on('connection', (conn) => {
 conn.on('data', (data) => {
@@ -163,28 +166,29 @@ broadcast();
 } else if (data.type === 'action') { handleAction(conn.peer, data.act); }
 });
 });
-peer.on('error', (err) => { $('lobbyStatus').textContent = '接続エラー: ' + err.type; });
+peer.on('error', (err) => setStatus('接続エラー: ' + err.type));
 };
 $('joinBtn').onclick = () => {
-if (typeof Peer === 'undefined') { $('lobbyStatus').textContent = '通信機能(PeerJS)の読み込みに失敗しました。再読み込みしてください。'; return; }
 const code = $('roomInput').value.trim();
-if (code.length < 4) { $('lobbyStatus').textContent = '6桁の部屋番号を入力してください'; return; }
+if (code.length < 4) return setStatus('6桁の部屋番号を入力してください');
+setStatus(部屋 ${code} に接続中...);
+if (typeof Peer === 'undefined') return setStatus('PeerJSの読み込みに失敗しました。再読み込みしてください。');
 const name = $('name').value.trim() || 'ゲスト';
 const deck = $('deck').value;
 roomCode = code;
 isHost = false;
-$('lobbyStatus').textContent = 部屋 ${code} に接続中...;
-peer = new Peer();
+if (peer) peer.destroy();
+peer = new Peer(undefined, { debug: 1 });
 peer.on('open', (id) => {
 myId = id;
 hostConn = peer.connect(PREFIX + code);
-hostConn.on('open', () => { hostConn.send({ type: 'join', name, deck }); });
+hostConn.on('open', () => hostConn.send({ type: 'join', name, deck }));
 hostConn.on('data', (data) => {
 if (data.type === 'state') { state = data.state; render(); }
-else if (data.type === 'full') { $('lobbyStatus').textContent = '部屋が満員か、既に対戦が始まっています'; }
+else if (data.type === 'full') setStatus('部屋が満員か、既に対戦が始まっています');
 });
 });
-peer.on('error', () => { $('lobbyStatus').textContent = '部屋が見つかりませんでした'; });
+peer.on('error', (err) => setStatus('接続エラー: ' + err.type));
 };
 $('startGameBtn').onclick = () => { if (!isHost) return; state.started = true; state.turn = 0; addLog(対戦開始！（参加: ${state.players.length}人）); broadcast(); };
 ('actAtk').onclick = () => sendAction({ kind: 'atk', targetId:('targetSel').value });
