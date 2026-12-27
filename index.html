@@ -3,8 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TRINITY DUEL v7</title>
+<title>TRINITY DUEL v8</title>
 <script src="[https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js](https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js)"></script>
+<script>
+if (typeof Peer === 'undefined') {
+document.write('<script src="[https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js](https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js)"></script>');
+}
+</script>
+<script>
+if (typeof Peer === 'undefined') {
+document.write('<script src="[https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js](https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js)"></script>');
+}
+</script>
 <style>
 body{font-family:sans-serif;background:#0b1020;color:#f8fafc;margin:0;padding:16px}
 .box{max-width:480px;margin:0 auto;background:#151d36;padding:16px;border-radius:12px}
@@ -16,7 +26,7 @@ button{background:#38bdf8;color:#061224;font-weight:700}
 </head>
 <body>
 <div class="box">
-<h2>TRINITY DUEL v7</h2>
+<h2>TRINITY DUEL v8</h2>
 <input id="name" placeholder="名前" value="P1">
 <select id="deck">
 <option>蒼氷の封鎖</option><option>紅蓮の焦土</option><option>黒瘴の腐蝕</option>
@@ -35,7 +45,7 @@ button{background:#38bdf8;color:#061224;font-weight:700}
 <div id="log"></div>
 </div>
 <script>
-var P = 'td7-';
+var P = 'td8-';
 var peer = null;
 var hostConn = null;
 var conns = [];
@@ -64,9 +74,9 @@ if(conns[i].open) conns[i].send(d);
 }
 }
 el('hostBtn').onclick = function(){
-setSt('ボタン反応OK / PeerJS確認中...');
+setSt('PeerJS確認中...');
 if(typeof Peer === 'undefined'){
-setSt('PeerJSが読み込めていません');
+setSt('全CDNでPeerJSがブロックされています（VPN/広告ブロッカーを確認）');
 return;
 }
 room = String(Math.floor(100000 + Math.random() * 900000));
@@ -110,7 +120,7 @@ setSt('作成失敗: ' + err.message);
 el('joinBtn').onclick = function(){
 room = el('code').value.trim();
 if(!room){ setSt('6桁の番号を入力してください'); return; }
-if(typeof Peer === 'undefined'){ setSt('PeerJSが読み込めていません'); return; }
+if(typeof Peer === 'undefined'){ setSt('全CDNでPeerJSがブロックされています'); return; }
 isHost = false;
 setSt('部屋 ' + room + ' に接続中...');
 peer = new Peer();
