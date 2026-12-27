@@ -3,75 +3,142 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TRINITY DUEL</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<title>TRINITY DUEL v7</title>
+<script src="[https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js](https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js)"></script>
 <style>
-body{font-family:system-ui;background:#0b1020;color:#f8fafc;margin:0;padding:16px}
+body{font-family:sans-serif;background:#0b1020;color:#f8fafc;margin:0;padding:16px}
 .box{max-width:480px;margin:0 auto;background:#151d36;padding:16px;border-radius:12px}
 button,input,select{padding:10px;border-radius:8px;border:0;margin:4px 0;font-size:15px}
 button{background:#38bdf8;color:#061224;font-weight:700}
+#st{margin:10px 0;color:#fde047;font-weight:700}
 #log{background:#090d1a;padding:10px;border-radius:8px;min-height:100px;margin-top:10px;font-size:13px}
 </style>
 </head>
 <body>
 <div class="box">
-<h2>TRINITY DUEL v6</h2>
+<h2>TRINITY DUEL v7</h2>
 <input id="name" placeholder="名前" value="P1">
-<select id="deck"><option>蒼氷の封鎖</option><option>紅蓮の焦土</option><option>黒瘴の腐蝕</option></select>
-<button id="host">部屋を作る</button>
+<select id="deck">
+<option>蒼氷の封鎖</option><option>紅蓮の焦土</option><option>黒瘴の腐蝕</option>
+<option>黄金の徴収</option><option>翠風の連撃</option><option>鋼鉄の要塞</option>
+<option>紫電の攪乱</option><option>白光の救済</option><option>漆黒の契約</option>
+</select>
+<button id="hostBtn">部屋を作る</button>
 <input id="code" placeholder="6桁番号" maxlength="6">
-<button id="join">部屋に入る</button>
+<button id="joinBtn">部屋に入る</button>
 <div id="st">待機中</div>
 <div id="game" style="display:none">
-<div id="hp">LP: 8000 / 相手A: 8000 / 相手B: 8000</div>
-<button id="atk">攻撃800</button>
-<button id="end">ターン終了</button>
+<div id="hp">LP: 8000 / 8000 / 8000</div>
+<button id="atkBtn">攻撃800</button>
+<button id="endBtn">ターン終了</button>
 </div>
 <div id="log"></div>
 </div>
 <script>
-const P='td6-', =id=>document.getElementById(id);
-let peer,hostConn,conns=[],isHost=false,room='',turn=0,hp=[8000,8000,8000],names=[];
-const log=m=>('log').innerHTML='<div>'+m+'</div>'+('log').innerHTML;
-const st=m=>('st').textContent=m;
-const sync=()=>{if(!isHost)return;const d={type:'s',turn,hp,names};draw();conns.forEach(c=>c.open&&c.send(d));};
-const draw=()=>{
-('hp').textContent=names.map((n,i)=>`${n}:${hp[i]}`).join(' / ');
-const myTurn=(isHost&&turn===0)||(!isHost&&turn===names.indexOf(hostConn?.peer));
-$('atk').disabled=$('end').disabled=!myTurn;
-};
-window.onerror=e=>st('ERR:'+e.message);
-$('host').onclick=()=>{
-if(!window.Peer)return st('Peer未読込');
-room=String(Math.floor(1e5+Math.random()*9e5)); isHost=true; st('作成中...');
-peer=new Peer(P+room);
-peer.on('open',id=>{names=[$('name').value\vert{}\vert{}'P1'];st('部屋番号: '+room+' (1/3)');('game').style.display='block';draw();});
-peer.on('connection',c=>{conns.push(c);c.on('data',d=>{
-if(d.type==='j'){names.push(d.name);st('部屋番号: '+room+' ('+names.length+'/3)');sync();}
-if(d.type==='a'){hp[1]=Math.max(0,hp[1]-800);log(d.name+'が800攻撃');sync();}
-if(d.type==='e'){turn=(turn+1)%names.length;log('ターン交代');sync();}
-});});
-peer.on('error',e=>st('ERR:'+e.type));
-};
-('join').onclick=()=>{
-if(!window.Peer)return st('Peer未読込');
-room=('code').value.trim(); if(!room)return st('番号を入力');
-isHost=false; st('接続中...');
-peer=new Peer();
-peer.on('open',()=>{
-hostConn=peer.connect(P+room);
-hostConn.on('open',()=>{hostConn.send({type:'j',name:('name').value\vert{}\vert{}'P2'});st('参加済: '+room);('game').style.display='block';});
-hostConn.on('data',d=>{if(d.type==='s'){turn=d.turn;hp=d.hp;names=d.names;draw();}});
+var P = 'td7-';
+var peer = null;
+var hostConn = null;
+var conns = [];
+var isHost = false;
+var room = '';
+var turn = 0;
+var hp = [8000, 8000, 8000];
+var names = [];
+function el(id){ return document.getElementById(id); }
+function setSt(m){ el('st').innerText = m; }
+function addLog(m){ el('log').innerHTML = '<div>' + m + '</div>' + el('log').innerHTML; }
+window.onerror = function(msg){ setSt('エラー: ' + msg); };
+function draw(){
+var s = '';
+for(var i=0; i<names.length; i++){
+s += names[i] + ':' + hp[i] + ' ';
+}
+el('hp').innerText = s;
+}
+function sync(){
+if(!isHost) return;
+draw();
+var d = {type:'s', turn:turn, hp:hp, names:names};
+for(var i=0; i<conns.length; i++){
+if(conns[i].open) conns[i].send(d);
+}
+}
+el('hostBtn').onclick = function(){
+setSt('ボタン反応OK / PeerJS確認中...');
+if(typeof Peer === 'undefined'){
+setSt('PeerJSが読み込めていません');
+return;
+}
+room = String(Math.floor(100000 + Math.random() * 900000));
+isHost = true;
+setSt('部屋を作成中: ' + room);
+try {
+peer = new Peer(P + room);
+peer.on('open', function(){
+names = [el('name').value || 'P1'];
+setSt('部屋番号: ' + room + ' (1/3)');
+el('game').style.display = 'block';
+draw();
 });
-peer.on('error',e=>st('ERR:'+e.type));
+peer.on('connection', function(c){
+conns.push(c);
+c.on('data', function(d){
+if(d.type === 'j'){
+names.push(d.name);
+setSt('部屋番号: ' + room + ' (' + names.length + '/3)');
+sync();
+}
+if(d.type === 'a'){
+hp[1] = Math.max(0, hp[1] - 800);
+addLog(d.name + ' が800攻撃');
+sync();
+}
+if(d.type === 'e'){
+turn = (turn + 1) % names.length;
+addLog('ターン交代');
+sync();
+}
+});
+});
+peer.on('error', function(e){
+setSt('接続エラー: ' + e.type);
+});
+} catch(err) {
+setSt('作成失敗: ' + err.message);
+}
 };
-('atk').onclick=()=>{
-if(isHost){hp[1]=Math.max(0,hp[1]-800);log('800攻撃');sync();}
-else hostConn.send({type:'a',name:('name').value||'P2'});
+el('joinBtn').onclick = function(){
+room = el('code').value.trim();
+if(!room){ setSt('6桁の番号を入力してください'); return; }
+if(typeof Peer === 'undefined'){ setSt('PeerJSが読み込めていません'); return; }
+isHost = false;
+setSt('部屋 ' + room + ' に接続中...');
+peer = new Peer();
+peer.on('open', function(){
+hostConn = peer.connect(P + room);
+hostConn.on('open', function(){
+hostConn.send({type:'j', name: el('name').value || 'P2'});
+setSt('参加しました: ' + room);
+el('game').style.display = 'block';
+});
+hostConn.on('data', function(d){
+if(d.type === 's'){
+turn = d.turn;
+hp = d.hp;
+names = d.names;
+draw();
+}
+});
+});
+peer.on('error', function(e){ setSt('接続エラー: ' + e.type); });
 };
-$('end').onclick=()=>{
-if(isHost){turn=(turn+1)%names.length;log('ターン交代');sync();}
-else hostConn.send({type:'e'});
+el('atkBtn').onclick = function(){
+if(isHost){ hp[1] = Math.max(0, hp[1] - 800); addLog('800攻撃'); sync(); }
+else if(hostConn){ hostConn.send({type:'a', name: el('name').value || 'P2'}); }
+};
+el('endBtn').onclick = function(){
+if(isHost){ turn = (turn + 1) % names.length; addLog('ターン交代'); sync(); }
+else if(hostConn){ hostConn.send({type:'e'}); }
 };
 </script>
 </body>
