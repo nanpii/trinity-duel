@@ -3,18 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TRINITY DUEL v8</title>
-<script src="[https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js](https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js)"></script>
-<script>
-if (typeof Peer === 'undefined') {
-document.write('<script src="[https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js](https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js)"></script>');
-}
-</script>
-<script>
-if (typeof Peer === 'undefined') {
-document.write('<script src="[https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js](https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js)"></script>');
-}
-</script>
+<title>TRINITY DUEL v9</title>
 <style>
 body{font-family:sans-serif;background:#0b1020;color:#f8fafc;margin:0;padding:16px}
 .box{max-width:480px;margin:0 auto;background:#151d36;padding:16px;border-radius:12px}
@@ -26,7 +15,7 @@ button{background:#38bdf8;color:#061224;font-weight:700}
 </head>
 <body>
 <div class="box">
-<h2>TRINITY DUEL v8</h2>
+<h2>TRINITY DUEL v9</h2>
 <input id="name" placeholder="名前" value="P1">
 <select id="deck">
 <option>蒼氷の封鎖</option><option>紅蓮の焦土</option><option>黒瘴の腐蝕</option>
@@ -36,7 +25,7 @@ button{background:#38bdf8;color:#061224;font-weight:700}
 <button id="hostBtn">部屋を作る</button>
 <input id="code" placeholder="6桁番号" maxlength="6">
 <button id="joinBtn">部屋に入る</button>
-<div id="st">待機中</div>
+<div id="st">通信ライブラリ読込中...</div>
 <div id="game" style="display:none">
 <div id="hp">LP: 8000 / 8000 / 8000</div>
 <button id="atkBtn">攻撃800</button>
@@ -45,44 +34,49 @@ button{background:#38bdf8;color:#061224;font-weight:700}
 <div id="log"></div>
 </div>
 <script>
-var P = 'td8-';
-var peer = null;
-var hostConn = null;
-var conns = [];
-var isHost = false;
-var room = '';
-var turn = 0;
-var hp = [8000, 8000, 8000];
-var names = [];
+var CDNS = [
+'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
+];
+var P = 'td9-';
+var peer = null, hostConn = null, conns = [], isHost = false, room = '', turn = 0, hp = [8000,8000,8000], names = [];
 function el(id){ return document.getElementById(id); }
 function setSt(m){ el('st').innerText = m; }
 function addLog(m){ el('log').innerHTML = '<div>' + m + '</div>' + el('log').innerHTML; }
-window.onerror = function(msg){ setSt('エラー: ' + msg); };
+function loadPeer(idx){
+if(idx >= CDNS.length){
+setSt('PeerJS読込失敗（通信環境を確認してください）');
+return;
+}
+var s = document.createElement('script');
+s.src = CDNS[idx];
+s.onload = function(){
+if(typeof Peer !== 'undefined'){
+setSt('準備OK（CDN ' + (idx+1) + '）');
+} else {
+loadPeer(idx + 1);
+}
+};
+s.onerror = function(){ loadPeer(idx + 1); };
+document.head.appendChild(s);
+}
 function draw(){
 var s = '';
-for(var i=0; i<names.length; i++){
-s += names[i] + ':' + hp[i] + ' ';
-}
+for(var i=0; i<names.length; i++) s += names[i] + ':' + hp[i] + ' ';
 el('hp').innerText = s;
 }
 function sync(){
 if(!isHost) return;
 draw();
 var d = {type:'s', turn:turn, hp:hp, names:names};
-for(var i=0; i<conns.length; i++){
-if(conns[i].open) conns[i].send(d);
-}
+for(var i=0; i<conns.length; i++) if(conns[i].open) conns[i].send(d);
 }
 el('hostBtn').onclick = function(){
-setSt('PeerJS確認中...');
-if(typeof Peer === 'undefined'){
-setSt('全CDNでPeerJSがブロックされています（VPN/広告ブロッカーを確認）');
-return;
-}
+if(typeof Peer === 'undefined'){ setSt('まだPeerJS読込中です'); return; }
 room = String(Math.floor(100000 + Math.random() * 900000));
 isHost = true;
-setSt('部屋を作成中: ' + room);
-try {
+setSt('部屋作成中: ' + room);
 peer = new Peer(P + room);
 peer.on('open', function(){
 names = [el('name').value || 'P1'];
@@ -93,52 +87,24 @@ draw();
 peer.on('connection', function(c){
 conns.push(c);
 c.on('data', function(d){
-if(d.type === 'j'){
-names.push(d.name);
-setSt('部屋番号: ' + room + ' (' + names.length + '/3)');
-sync();
-}
-if(d.type === 'a'){
-hp[1] = Math.max(0, hp[1] - 800);
-addLog(d.name + ' が800攻撃');
-sync();
-}
-if(d.type === 'e'){
-turn = (turn + 1) % names.length;
-addLog('ターン交代');
-sync();
-}
+if(d.type === 'j'){ names.push(d.name); setSt('部屋番号: ' + room + ' (' + names.length + '/3)'); sync(); }
+if(d.type === 'a'){ hp[1] = Math.max(0, hp[1] - 800); addLog(d.name + ' が800攻撃'); sync(); }
+if(d.type === 'e'){ turn = (turn + 1) % names.length; addLog('ターン交代'); sync(); }
 });
 });
-peer.on('error', function(e){
-setSt('接続エラー: ' + e.type);
-});
-} catch(err) {
-setSt('作成失敗: ' + err.message);
-}
+peer.on('error', function(e){ setSt('接続エラー: ' + e.type); });
 };
 el('joinBtn').onclick = function(){
 room = el('code').value.trim();
 if(!room){ setSt('6桁の番号を入力してください'); return; }
-if(typeof Peer === 'undefined'){ setSt('全CDNでPeerJSがブロックされています'); return; }
+if(typeof Peer === 'undefined'){ setSt('まだPeerJS読込中です'); return; }
 isHost = false;
-setSt('部屋 ' + room + ' に接続中...');
+setSt('接続中: ' + room);
 peer = new Peer();
 peer.on('open', function(){
 hostConn = peer.connect(P + room);
-hostConn.on('open', function(){
-hostConn.send({type:'j', name: el('name').value || 'P2'});
-setSt('参加しました: ' + room);
-el('game').style.display = 'block';
-});
-hostConn.on('data', function(d){
-if(d.type === 's'){
-turn = d.turn;
-hp = d.hp;
-names = d.names;
-draw();
-}
-});
+hostConn.on('open', function(){ hostConn.send({type:'j', name: el('name').value || 'P2'}); setSt('参加済: ' + room); el('game').style.display = 'block'; });
+hostConn.on('data', function(d){ if(d.type === 's'){ turn = d.turn; hp = d.hp; names = d.names; draw(); } });
 });
 peer.on('error', function(e){ setSt('接続エラー: ' + e.type); });
 };
@@ -150,6 +116,7 @@ el('endBtn').onclick = function(){
 if(isHost){ turn = (turn + 1) % names.length; addLog('ターン交代'); sync(); }
 else if(hostConn){ hostConn.send({type:'e'}); }
 };
+loadPeer(0);
 </script>
 </body>
 </html>
