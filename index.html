@@ -2,120 +2,354 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TRINITY DUEL v9</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TRINITY DUEL v11</title>
 <style>
-body{font-family:sans-serif;background:#0b1020;color:#f8fafc;margin:0;padding:16px}
-.box{max-width:480px;margin:0 auto;background:#151d36;padding:16px;border-radius:12px}
-button,input,select{padding:10px;border-radius:8px;border:0;margin:4px 0;font-size:15px}
-button{background:#38bdf8;color:#061224;font-weight:700}
-#st{margin:10px 0;color:#fde047;font-weight:700}
-#log{background:#090d1a;padding:10px;border-radius:8px;min-height:100px;margin-top:10px;font-size:13px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,sans-serif;background:#070b14;color:#f8fafc;margin:0;padding:8px}
+.box{max-width:520px;margin:0 auto;background:#11182c;border:1px solid #243254;padding:12px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+h2{margin:0 0 8px;font-size:19px;display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:11px;background:#1e293b;color:#38bdf8;padding:3px 9px;border-radius:99px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+input,select,button{padding:10px 12px;border-radius:10px;border:1px solid #334155;font-size:14px}
+input,select{background:#090e1c;color:#f8fafc}
+button{background:#38bdf8;color:#061224;border:0;font-weight:800;cursor:pointer}
+button.sub{background:#28354f;color:#f8fafc}
+button.danger{background:#f43f5e;color:#fff}
+button:disabled{opacity:.38;cursor:not-allowed}
+#st{margin:8px 0;color:#fde047;font-weight:700;font-size:13px;padding:8px 10px;background:#0b1122;border-radius:8px;border:1px solid #1e293b}
+.deck-info{font-size:12px;color:#cbd5e1;background:#0b1122;padding:8px 10px;border-radius:8px;border-left:3px solid #38bdf8;margin:6px 0}
+.turn-banner{text-align:center;padding:8px;border-radius:10px;font-weight:800;font-size:14px;margin-bottom:8px;background:#1e293b;color:#94a3b8}
+.turn-banner.my{background:linear-gradient(90deg,#0ea5e9,#2563eb);color:#fff;box-shadow:0 0 12px rgba(56,189,248,.45)}
+.players{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.pcard{background:#0c1324;border:1px solid #243254;border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center}
+.pcard.turn{border-color:#fde047;box-shadow:0 0 0 1px #fde047}
+.pcard.me{background:#122040;border-width:2px}
+.pcard.dead{opacity:.4;filter:grayscale(1)}
+.p-name{font-weight:800;font-size:14px;display:flex;align-items:center;gap:4px}
+.p-meta{font-size:11px;color:#94a3b8;margin-top:2px}
+.p-status{font-size:12px;margin-left:4px}
+.hp-box{text-align:right}
+.hp{font-weight:900;font-size:16px;color:#4ade80}
+.mana{font-size:11px;color:#38bdf8;font-weight:700}
+.target-bar{background:#0b1122;padding:7px 10px;border-radius:10px;display:flex;align-items:center;gap:8px;margin-bottom:8px;border:1px solid #1e293b}
+.hand-title{font-size:11px;color:#94a3b8;font-weight:700;margin:4px 0}
+.hand{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.card{background:linear-gradient(165deg,#1e293b,#0f172a);border:2px solid #475569;border-radius:12px;padding:7px 6px;cursor:pointer;text-align:center;min-height:122px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .1s}
+.card:active{transform:scale(.95)}
+.card.disabled{opacity:.35;pointer-events:none;border-color:#334155}
+.c-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800}
+.c-cost{background:#0ea5e9;color:#061224;padding:1px 6px;border-radius:99px}
+.c-art{font-size:30px;line-height:1.1;padding:6px 0;border-radius:8px;margin:4px 0;background:rgba(255,255,255,.07)}
+.c-name{font-size:11px;font-weight:800;line-height:1.2}
+.c-desc{font-size:10px;color:#fde047;font-weight:700;line-height:1.2;margin-top:2px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#log{background:#070b15;border:1px solid #1e293b;padding:8px;border-radius:10px;height:110px;overflow-y:auto;font-size:12px;line-height:1.45}
+.hide{display:none}
 </style>
 </head>
 <body>
 <div class="box">
-<h2>TRINITY DUEL v9</h2>
-<input id="name" placeholder="名前" value="P1">
-<select id="deck">
-<option>蒼氷の封鎖</option><option>紅蓮の焦土</option><option>黒瘴の腐蝕</option>
-<option>黄金の徴収</option><option>翠風の連撃</option><option>鋼鉄の要塞</option>
-<option>紫電の攪乱</option><option>白光の救済</option><option>漆黒の契約</option>
-</select>
-<button id="hostBtn">部屋を作る</button>
-<input id="code" placeholder="6桁番号" maxlength="6">
-<button id="joinBtn">部屋に入る</button>
+<h2>TRINITY DUEL <span class="badge">v11 FULL</span></h2>
+<div id="lobby">
+<div class="row">
+<input id="name" placeholder="名前" value="P1" maxlength="10" style="flex:1;min-width:110px">
+<select id="deck" style="flex:1.4;min-width:140px"></select>
+</div>
+<div id="deckInfo" class="deck-info"></div>
+<div class="row">
+<button id="hostBtn" style="flex:1">部屋を作る（ホスト）</button>
+</div>
+<div class="row">
+<input id="code" placeholder="6桁の部屋番号" maxlength="6" style="flex:1">
+<button id="joinBtn" class="sub" style="flex:1">部屋に入る</button>
+</div>
 <div id="st">通信ライブラリ読込中...</div>
-<div id="game" style="display:none">
-<div id="hp">LP: 8000 / 8000 / 8000</div>
-<button id="atkBtn">攻撃800</button>
-<button id="endBtn">ターン終了</button>
+<div class="row"><button id="startBtn" class="hide" style="width:100%;background:#4ade80">このメンバーで対戦開始！</button></div>
+</div>
+<div id="game" class="hide">
+<div id="turnBanner" class="turn-banner">準備中...</div>
+<div id="players" class="players"></div>
+<div class="target-bar">
+<span style="font-size:12px;font-weight:700;color:#cbd5e1;white-space:nowrap">攻撃対象</span>
+<select id="targetSel" style="flex:1;padding:6px 8px;font-size:13px"></select>
+</div>
+<div class="hand-title">あなたのカード（タップで発動）</div>
+<div id="hand" class="hand"></div>
+<div class="actions">
+<button id="drawBtn" class="sub">補充（マナ+1 / 1枚引）</button>
+<button id="endBtn" class="danger">ターン終了</button>
 </div>
 <div id="log"></div>
 </div>
+</div>
 <script>
-var CDNS = [
+var CDNS=[
 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
 ];
-var P = 'td9-';
-var peer = null, hostConn = null, conns = [], isHost = false, room = '', turn = 0, hp = [8000,8000,8000], names = [];
-function el(id){ return document.getElementById(id); }
-function setSt(m){ el('st').innerText = m; }
-function addLog(m){ el('log').innerHTML = '<div>' + m + '</div>' + el('log').innerHTML; }
-function loadPeer(idx){
-if(idx >= CDNS.length){
-setSt('PeerJS読込失敗（通信環境を確認してください）');
-return;
-}
-var s = document.createElement('script');
-s.src = CDNS[idx];
-s.onload = function(){
-if(typeof Peer !== 'undefined'){
-setSt('準備OK（CDN ' + (idx+1) + '）');
-} else {
-loadPeer(idx + 1);
-}
+var DECKS={
+'蒼氷の封鎖':{icon:'❄️',col:'#38bdf8',trait:'妨害型：相手を凍結(次ターンM-1)させて動きを止める',cards:[
+{n:'氷結の槍',i:'🧊',c:1,d:'800+凍結',k:'freeze',v:800},
+{n:'吹雪の壁',i:'🛡️',c:1,d:'LP+900',k:'heal',v:900},
+{n:'絶対零度',i:'❄️',c:2,d:'全体600+凍',k:'aoe_freeze',v:600}
+]},
+'紅蓮の焦土':{icon:'🔥',col:'#f43f5e',trait:'速攻型：圧倒的火力と全体攻撃で短期決戦を仕掛ける',cards:[
+{n:'火炎弾',i:'🔥',c:1,d:'1200dmg',k:'dmg',v:1200},
+{n:'爆熱波',i:'💥',c:2,d:'全体800',k:'aoe',v:800},
+{n:'紅蓮の咆哮',i:'🐉',c:3,d:'2300dmg',k:'dmg',v:2300}
+]},
+'黒瘴の腐蝕':{icon:'☠️',col:'#a855f7',trait:'持続型：毒(ターン開始時500dmg)と吸収でじわじわ削る',cards:[
+{n:'毒霧',i:'☠️',c:1,d:'全体毒+300',k:'aoe_poison',v:300},
+{n:'吸血の牙',i:'🦇',c:2,d:'900吸収',k:'drain',v:900},
+{n:'瘴気爆発',i:'💀',c:2,d:'1300+毒',k:'poison',v:1300}
+]},
+'黄金の徴収':{icon:'💰',col:'#facc15',trait:'強奪型：相手のマナを奪い取って自分を有利にする',cards:[
+{n:'強奪徴収',i:'🪙',c:1,d:'700+M奪1',k:'steal_m',v:700},
+{n:'黄金の盾',i:'👑',c:1,d:'LP+1000',k:'heal',v:1000},
+{n:'破産宣告',i:'⚖️',c:3,d:'1800+M奪2',k:'steal_m2',v:1800}
+]},
+'翠風の連撃':{icon:'🌪️',col:'#4ade80',trait:'手数型：マナ加速とドローで1ターンに何枚も叩き込む',cards:[
+{n:'疾風斬',i:'🍃',c:1,d:'900+1枚引',k:'dmg_draw',v:900},
+{n:'追い風',i:'🌪️',c:0,d:'M+2',k:'mana',v:2},
+{n:'嵐の乱舞',i:'⚡',c:2,d:'全体700',k:'aoe',v:700}
+]},
+'鋼鉄の要塞':{icon:'🛡️',col:'#94a3b8',trait:'耐久型：ダメージを半減するシールドで鉄壁の守り',cards:[
+{n:'鉄壁装甲',i:'🏰',c:1,d:'盾1+LP700',k:'shield_heal',v:700},
+{n:'重撃砲',i:'💣',c:2,d:'1500dmg',k:'dmg',v:1500},
+{n:'要塞突撃',i:'🛡️',c:1,d:'800+盾1',k:'dmg_shield',v:800}
+]},
+'紫電の攪乱':{icon:'⚡',col:'#c084fc',trait:'破壊型：相手の手札を1枚捨てさせて作戦を崩す',cards:[
+{n:'雷撃',i:'⚡',c:1,d:'900dmg',k:'dmg',v:900},
+{n:'思考破壊',i:'🌀',c:2,d:'700+手札-1',k:'discard',v:700},
+{n:'放電',i:'🔌',c:2,d:'全体650',k:'aoe',v:650}
+]},
+'白光の救済':{icon:'✨',col:'#fef08a',trait:'回復型：大量回復と状態異常の浄化で最後まで残る',cards:[
+{n:'癒しの光',i:'✨',c:1,d:'浄化+LP1400',k:'cleanse_heal',v:1400},
+{n:'審判の光',i:'☀️',c:2,d:'全体600',k:'aoe',v:600},
+{n:'聖なる槍',i:'🪽',c:1,d:'950dmg',k:'dmg',v:950}
+]},
+'漆黒の契約':{icon:'🌑',col:'#64748b',trait:'ハイリスク型：自分のLPを削って爆発的なマナと火力',cards:[
+{n:'闇の取引',i:'📜',c:0,d:'自600/M+3',k:'pact',v:3},
+{n:'深淵斬',i:'🗡️',c:2,d:'1900dmg',k:'dmg',v:1900},
+{n:'魂回収',i:'👻',c:2,d:'1000吸収',k:'drain',v:1000}
+]}
 };
-s.onerror = function(){ loadPeer(idx + 1); };
+var P='td11-', peer=null, hostConn=null, conns=[], isHost=false, myId='', room='';
+var state={started:false,turn:0,players:[],logs:[]};
+function el(id){return document.getElementById(id);}
+function setSt(m){el('st').innerText=m;}
+function addLog(m){state.logs.unshift(m);if(state.logs.length>35)state.logs.pop();}
+function updateDeckInfo(){
+var k=el('deck').value;
+var d=DECKS[k];
+el('deckInfo').innerText=d.icon+' '+k+'：'+d.trait;
+el('deckInfo').style.borderLeftColor=d.col;
+}
+(function(){
+var sel=el('deck');
+for(var k in DECKS){
+var o=document.createElement('option');
+o.value=k;o.innerText=DECKS[k].icon+' '+k;sel.appendChild(o);
+}
+sel.onchange=updateDeckInfo;
+updateDeckInfo();
+})();
+function makeHand(deckName){
+var pool=DECKS[deckName].cards;
+var h=[];
+for(var i=0;i<3;i++) h.push(pool[Math.floor(Math.random()*pool.length)]);
+return h;
+}
+function drawCardOne(p){
+if(p.hand.length>=6) return;
+var pool=DECKS[p.deck].cards;
+p.hand.push(pool[Math.floor(Math.random()*pool.length)]);
+}
+function hitPlayer(tgt,dmg){
+if(tgt.shield>0){
+tgt.shield-=1;
+dmg=Math.floor(dmg/2);
+addLog('🛡️ '+tgt.name+' の盾でダメージ半減('+dmg+')');
+}
+tgt.lp=Math.max(0,tgt.lp-dmg);
+if(tgt.lp===0) addLog('💀 '+tgt.name+' が脱落！');
+}
+function loadPeer(idx){
+if(idx>=CDNS.length){setSt('PeerJS読込失敗（電波を確認）');return;}
+var s=document.createElement('script');
+s.src=CDNS[idx];
+s.onload=function(){if(typeof Peer!=='undefined')setSt('準備OK！部屋を作るか番号で合流してください');else loadPeer(idx+1);};
+s.onerror=function(){loadPeer(idx+1);};
 document.head.appendChild(s);
 }
-function draw(){
-var s = '';
-for(var i=0; i<names.length; i++) s += names[i] + ':' + hp[i] + ' ';
-el('hp').innerText = s;
-}
 function sync(){
-if(!isHost) return;
-draw();
-var d = {type:'s', turn:turn, hp:hp, names:names};
-for(var i=0; i<conns.length; i++) if(conns[i].open) conns[i].send(d);
+if(!isHost)return;
+render();
+for(var i=0;i<conns.length;i++) if(conns[i].open) conns[i].send({type:'s',state:state});
 }
-el('hostBtn').onclick = function(){
-if(typeof Peer === 'undefined'){ setSt('まだPeerJS読込中です'); return; }
-room = String(Math.floor(100000 + Math.random() * 900000));
-isHost = true;
-setSt('部屋作成中: ' + room);
-peer = new Peer(P + room);
-peer.on('open', function(){
-names = [el('name').value || 'P1'];
-setSt('部屋番号: ' + room + ' (1/3)');
-el('game').style.display = 'block';
-draw();
+function render(){
+if(!state.started){
+el('lobby').className='';el('game').className='hide';
+if(room){
+var ns=state.players.map(function(p){return p.name+'('+DECKS[p.deck].icon+')';}).join(' / ');
+setSt('部屋番号: '+room+' ｜ 参加 '+state.players.length+'/3：'+ns);
+if(isHost && state.players.length>=2) el('startBtn').className='';
+}
+return;
+}
+el('lobby').className='hide';el('game').className='';
+var cur=state.players[state.turn];
+var myTurn=(cur && cur.id=myId);
+var me=null;
+for(var i=0;i<state.players.length;i++) if(state.players[i].id=myId) me=state.players[i];
+var alive=state.players.filter(function(p){return p.lp>0;});
+var tb=el('turnBanner');
+if(alive.length<=1){
+tb.className='turn-banner my';
+tb.innerText='🏆 勝者：'+(alive[0]?alive[0].name:'引き分け');
+}else if(myTurn){
+tb.className='turn-banner my';
+tb.innerText='★ あなたのターン！（マナ '+cur.mana+'）';
+}else{
+tb.className='turn-banner';
+tb.innerText=cur.name+' のターン（待機中）';
+}
+var ph='';
+for(var i=0;i<state.players.length;i++){
+var p=state.players[i];
+var dk=DECKS[p.deck];
+var stIcons=(p.poison?'☠️':'')+(p.freeze?'❄️':'')+(p.shield>0?'🛡️x'+p.shield:'');
+var cls='pcard'+(i=state.turn?' turn':'')+(p.id=myId?' me':'')+(p.lp<=0?' dead':'');
+ph+='<div class="'+cls+'"><div><div class="p-name">'+dk.icon+' '+p.name+(p.id===myId?' <span class="badge" style="font-size:9px">YOU</span>':'')+'<span class="p-status">'+stIcons+'</span></div><div class="p-meta">'+p.deck+' ｜ 手札:'+p.hand.length+'枚</div></div><div class="hp-box"><div class="hp">LP '+p.lp+'</div><div class="mana">マナ '+p.mana+'</div></div></div>';
+}
+el('players').innerHTML=ph;
+var ts=el('targetSel'),prev=ts.value,th='';
+for(var i=0;i<state.players.length;i++){
+var p=state.players[i];
+if(p.id!myId && p.lp>0) th+='<option value="'+p.id+'">'+DECKS[p.deck].icon+' '+p.name+' (LP '+p.lp+')</option>';
+}
+ts.innerHTML=th;
+if(prev){for(var i=0;i<ts.options.length;i++) if(ts.options[i].value=prev) ts.value=prev;}
+el('drawBtn').disabled=!myTurn || alive.length<=1;
+el('endBtn').disabled=!myTurn || alive.length<=1;
+var hh='';
+if(me){
+var col=DECKS[me.deck].col;
+for(var i=0;i<me.hand.length;i++){
+var c=me.hand[i];
+var dis=(!myTurn || me.mana<c.c || me.lp<=0 || alive.length<=1);
+hh+='<div class="card'+(dis?' disabled':'')+'" style="border-color:'+(dis?'#334155':col)+'" onclick="playCard('+i+')"><div class="c-top"><span class="c-cost">M'+c.c+'</span><span>'+DECKS[me.deck].icon+'</span></div><div class="c-art">'+c.i+'</div><div class="c-name">'+c.n+'</div><div class="c-desc">'+c.d+'</div></div>';
+}
+}
+el('hand').innerHTML=hh;
+el('log').innerHTML=state.logs.map(function(t){return '<div>・'+t+'</div>';}).join('');
+}
+function nextTurn(){
+var alive=state.players.filter(function(p){return p.lp>0;});
+if(alive.length<=1){addLog('🏆 勝者: '+(alive[0]?alive[0].name:'引分'));return;}
+for(var i=1;i<=state.players.length;i++){
+var idx=(state.turn+i)%state.players.length;
+if(state.players[idx].lp>0){
+state.turn=idx;
+var np=state.players[idx];
+var addM=np.freeze?0:1;
+if(np.freeze){addLog('❄️ '+np.name+' は凍結でマナ回復なし');np.freeze=false;}
+np.mana=Math.min(10,np.mana+addM);
+if(np.poison){np.lp=Math.max(0,np.lp-500);addLog('☠️ '+np.name+' に毒ダメージ 500');}
+if(np.lp<=0){addLog('💀 '+np.name+' が毒で脱落！');nextTurn();return;}
+drawCardOne(np);
+addLog('▶ '+np.name+' のターン(M+'+addM+'/1枚引)');
+break;
+}
+}
+}
+function handleAct(aid,act){
+if(!isHost || !state.started)return;
+var cur=state.players[state.turn];
+if(!cur || cur.id!aid)return;
+if(act.kind='play'){
+var c=cur.hand[act.idx];
+if(!c || cur.mana<c.c)return;
+cur.mana-=c.c;
+cur.hand.splice(act.idx,1);
+var tgt=null;
+for(var i=0;i<state.players.length;i++) if(state.players[i].id=act.tid && state.players[i].lp>0) tgt=state.players[i];
+if(c.k='dmg' && tgt){hitPlayer(tgt,c.v);addLog(cur.name+'「'+c.n+'」→'+tgt.name+'に'+c.v);}
+else if(c.k==='freeze' && tgt){hitPlayer(tgt,c.v);tgt.freeze=true;addLog(cur.name+'「'+c.n+'」→'+tgt.name+'に'+c.v+'＆凍結');}
+else if(c.k==='aoe_freeze'){
+for(var i=0;i<state.players.length;i++){var o=state.players[i];if(o.id!cur.id&&o.lp>0){hitPlayer(o,c.v);o.freeze=true;}}
+addLog(cur.name+'「'+c.n+'」全体'+c.v+'＆凍結');
+}else if(c.k='poison' && tgt){hitPlayer(tgt,c.v);tgt.poison=true;addLog(cur.name+'「'+c.n+'」→'+tgt.name+'に'+c.v+'＆毒');}
+else if(c.k==='aoe_poison'){
+for(var i=0;i<state.players.length;i++){var o=state.players[i];if(o.id!cur.id&&o.lp>0){hitPlayer(o,c.v);o.poison=true;}}
+addLog(cur.name+'「'+c.n+'」全体'+c.v+'＆毒');
+}else if(c.k='aoe'){
+for(var i=0;i<state.players.length;i++){var o=state.players[i];if(o.id!cur.id&&o.lp>0)hitPlayer(o,c.v);}
+addLog(cur.name+'「'+c.n+'」全体'+c.v+'dmg');
+}else if(c.k='drain' && tgt){hitPlayer(tgt,c.v);cur.lp+=Math.floor(c.v/2);addLog(cur.name+'「'+c.n+'」'+tgt.name+'から'+c.v+'吸収');}
+else if(c.k==='steal_m' && tgt){hitPlayer(tgt,c.v);var sm=Math.min(1,tgt.mana);tgt.mana-=sm;cur.mana=Math.min(10,cur.mana+sm);addLog(cur.name+'「'+c.n+'」'+tgt.name+'からM'+sm+'強奪');}
+else if(c.k==='steal_m2' && tgt){hitPlayer(tgt,c.v);var sm=Math.min(2,tgt.mana);tgt.mana-=sm;cur.mana=Math.min(10,cur.mana+sm);addLog(cur.name+'「'+c.n+'」'+tgt.name+'からM'+sm+'強奪');}
+else if(c.k==='dmg_draw' && tgt){hitPlayer(tgt,c.v);drawCardOne(cur);addLog(cur.name+'「'+c.n+'」'+tgt.name+'に'+c.v+'＆1枚引');}
+else if(c.k==='shield_heal'){cur.shield+=1;cur.lp+=c.v;addLog(cur.name+'「'+c.n+'」盾+1＆LP+'+c.v);}
+else if(c.k==='dmg_shield' && tgt){hitPlayer(tgt,c.v);cur.shield+=1;addLog(cur.name+'「'+c.n+'」'+tgt.name+'に'+c.v+'＆盾+1');}
+else if(c.k==='discard' && tgt){hitPlayer(tgt,c.v);if(tgt.hand.length>0)tgt.hand.pop();addLog(cur.name+'「'+c.n+'」'+tgt.name+'の手札を1枚破壊');}
+else if(c.k==='cleanse_heal'){cur.poison=false;cur.freeze=false;cur.lp+=c.v;addLog(cur.name+'「'+c.n+'」浄化＆LP+'+c.v);}
+else if(c.k==='heal'){cur.lp+=c.v;addLog(cur.name+'「'+c.n+'」LP+'+c.v);}
+else if(c.k==='mana'){cur.mana=Math.min(10,cur.mana+c.v);addLog(cur.name+'「'+c.n+'」M+'+c.v);}
+else if(c.k==='pact'){cur.lp=Math.max(1,cur.lp-600);cur.mana=Math.min(10,cur.mana+c.v);addLog(cur.name+'「'+c.n+'」自600dmgでM+'+c.v);}
+}else if(act.kind==='draw'){cur.mana=Math.min(10,cur.mana+1);drawCardOne(cur);addLog(cur.name+' が補充(M+1/1枚引)');}
+else if(act.kind==='end'){nextTurn();}
+sync();
+}
+function sendAct(act){
+if(isHost) handleAct(myId,act);
+else if(hostConn && hostConn.open) hostConn.send({type:'a',act:act});
+}
+window.playCard=function(i){sendAct({kind:'play',idx:i,tid:el('targetSel').value});};
+el('hostBtn').onclick=function(){
+if(typeof Peer==='undefined'){setSt('まだ読込中です');return;}
+room=String(Math.floor(100000+Math.random()*900000));
+isHost=true;setSt('部屋作成中: '+room);
+peer=new Peer(P+room);
+peer.on('open',function(id){
+myId=id;var dk=el('deck').value;
+state.players=[{id:id,name:el('name').value||'P1',deck:dk,lp:8000,mana:3,shield:0,poison:false,freeze:false,hand:makeHand(dk)}];
+render();
 });
-peer.on('connection', function(c){
+peer.on('connection',function(c){
 conns.push(c);
-c.on('data', function(d){
-if(d.type === 'j'){ names.push(d.name); setSt('部屋番号: ' + room + ' (' + names.length + '/3)'); sync(); }
-if(d.type === 'a'){ hp[1] = Math.max(0, hp[1] - 800); addLog(d.name + ' が800攻撃'); sync(); }
-if(d.type === 'e'){ turn = (turn + 1) % names.length; addLog('ターン交代'); sync(); }
+c.on('data',function(d){
+if(d.type==='j' && !state.started && state.players.length<3){
+state.players.push({id:c.peer,name:d.name,deck:d.deck,lp:8000,mana:3,shield:0,poison:false,freeze:false,hand:makeHand(d.deck)});
+sync();
+}else if(d.type==='a'){handleAct(c.peer,d.act);}
 });
 });
-peer.on('error', function(e){ setSt('接続エラー: ' + e.type); });
+peer.on('error',function(e){setSt('接続エラー: '+e.type);});
 };
-el('joinBtn').onclick = function(){
-room = el('code').value.trim();
-if(!room){ setSt('6桁の番号を入力してください'); return; }
-if(typeof Peer === 'undefined'){ setSt('まだPeerJS読込中です'); return; }
-isHost = false;
-setSt('接続中: ' + room);
-peer = new Peer();
-peer.on('open', function(){
-hostConn = peer.connect(P + room);
-hostConn.on('open', function(){ hostConn.send({type:'j', name: el('name').value || 'P2'}); setSt('参加済: ' + room); el('game').style.display = 'block'; });
-hostConn.on('data', function(d){ if(d.type === 's'){ turn = d.turn; hp = d.hp; names = d.names; draw(); } });
+el('joinBtn').onclick=function(){
+room=el('code').value.trim();
+if(!room){setSt('6桁番号を入力してください');return;}
+if(typeof Peer==='undefined'){setSt('まだ読込中です');return;}
+isHost=false;setSt('接続中: '+room);
+peer=new Peer();
+peer.on('open',function(id){
+myId=id;hostConn=peer.connect(P+room);
+hostConn.on('open',function(){hostConn.send({type:'j',name:el('name').value||'ゲスト',deck:el('deck').value});});
+hostConn.on('data',function(d){if(d.type==='s'){state=d.state;render();}});
 });
-peer.on('error', function(e){ setSt('接続エラー: ' + e.type); });
+peer.on('error',function(e){setSt('接続エラー: '+e.type);});
 };
-el('atkBtn').onclick = function(){
-if(isHost){ hp[1] = Math.max(0, hp[1] - 800); addLog('800攻撃'); sync(); }
-else if(hostConn){ hostConn.send({type:'a', name: el('name').value || 'P2'}); }
+el('startBtn').onclick=function(){
+if(!isHost)return;
+state.started=true;state.turn=0;
+addLog('対戦開始！参加:'+state.players.length+'人');
+sync();
 };
-el('endBtn').onclick = function(){
-if(isHost){ turn = (turn + 1) % names.length; addLog('ターン交代'); sync(); }
-else if(hostConn){ hostConn.send({type:'e'}); }
-};
+el('drawBtn').onclick=function(){sendAct({kind:'draw'});};
+el('endBtn').onclick=function(){sendAct({kind:'end'});};
 loadPeer(0);
 </script>
 </body>
