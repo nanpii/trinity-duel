@@ -3,56 +3,235 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TRINITY DUEL</title>
+<title>TRINITY DUEL Online</title>
+<script src="[https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js](https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js)"></script>
 <style>
-body { font-family: system-ui, sans-serif; background:#0b1020; color:#f8fafc; margin:0; padding:20px; }
-.box { max-width:680px; margin:0 auto; background:#151d36; border:1px solid #2b3a67; border-radius:14px; padding:20px; }
-button { background:#38bdf8; color:#061224; border:0; border-radius:10px; padding:10px 16px; font-weight:700; cursor:pointer; }
-select, input { background:#0b1020; color:#f8fafc; border:1px solid #334155; border-radius:8px; padding:8px 10px; }
-.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
-.log { background:#090d1a; border-radius:10px; padding:12px; min-height:120px; font-size:14px; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; background:#0b1020; color:#f8fafc; margin:0; padding:12px; }
+.box { max-width:520px; margin:0 auto; background:#151d36; border:1px solid #2b3a67; border-radius:14px; padding:16px; }
+h1 { margin:0 0 4px; font-size:22px; }
+p { margin:0 0 12px; font-size:13px; color:#cbd5e1; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+button { background:#38bdf8; color:#061224; border:0; border-radius:10px; padding:10px 14px; font-weight:700; font-size:14px; cursor:pointer; }
+button.sub { background:#334155; color:#f8fafc; }
+button.danger { background:#f43f5e; color:#fff; }
+button:disabled { opacity:0.45; cursor:not-allowed; }
+select, input { background:#0b1020; color:#f8fafc; border:1px solid #334155; border-radius:8px; padding:9px 10px; font-size:14px; }
+.players { display:grid; grid-template-columns:1fr; gap:8px; margin:12px 0; }
+.card { background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px; display:flex; justify-content:space-between; align-items:center; }
+.card.turn { border-color:#38bdf8; box-shadow:0 0 0 1px #38bdf8; }
+.card.me { background:#111f3d; }
+.hp { font-weight:700; font-size:15px; color:#4ade80; }
+.dead { opacity:0.45; text-decoration:line-through; }
+.log { background:#090d1a; border-radius:10px; padding:10px; height:140px; overflow-y:auto; font-size:12px; line-height:1.5; }
+.badge { font-size:11px; background:#1e293b; padding:2px 6px; border-radius:6px; margin-left:4px; }
+.hide { display:none; }
 </style>
 </head>
 <body>
 <div class="box">
-<h1>TRINITY DUEL</h1>
-<p>3人戦リソース削り合いカードゲーム（LP 8000 / 構築済み9デッキ）</p>
+<h1>TRINITY DUEL <span class="badge">ONLINE</span></h1>
+<p>3人戦・部屋番号で合流（LP 8000 / 9デッキ / ターン制）</p>
+<div id="lobby">
 <div class="row">
+<input id="name" placeholder="ニックネーム" maxlength="10" style="width:130px" />
 <select id="deck">
 <option>蒼氷の封鎖</option><option>紅蓮の焦土</option><option>黒瘴の腐蝕</option>
 <option>黄金の徴収</option><option>翠風の連撃</option><option>鋼鉄の要塞</option>
 <option>紫電の攪乱</option><option>白光の救済</option><option>漆黒の契約</option>
 </select>
-<input id="room" placeholder="部屋番号 (例: 482910)" maxlength="6" />
-<button id="start">対戦開始</button>
 </div>
 <div class="row">
-<button id="atk">右の相手を攻撃 (800)</button>
-<button id="drain">マナ・手札を削る</button>
+<button id="createBtn">部屋を作る（ホスト）</button>
 </div>
-<div id="status" class="row">LP: 8000 / CPU-A: 8000 / CPU-B: 8000 / MANA: 3</div>
-<div id="log" class="log">デッキを選んで「対戦開始」を押してください。</div>
+<div class="row">
+<input id="roomInput" placeholder="部屋番号 (例: 482910)" maxlength="6" style="width:170px" />
+<button id="joinBtn" class="sub">部屋に入る</button>
+</div>
+<div id="lobbyStatus" style="font-size:13px; color:#93c5fd; margin-top:8px;">待機中...</div>
+<div id="startArea" class="row hide">
+<button id="startGameBtn">このメンバーで対戦開始</button>
+</div>
+</div>
+<div id="game" class="hide">
+<div id="roomLabel" style="font-size:12px; color:#94a3b8; margin-bottom:6px;"></div>
+<div id="turnBanner" style="font-weight:700; font-size:14px; color:#fde047; margin-bottom:8px;"></div>
+<div id="players" class="players"></div>
+<div id="actions">
+<div class="row">
+<span style="font-size:12px; color:#cbd5e1;">攻撃対象：</span>
+<select id="targetSel"></select>
+</div>
+<div class="row">
+<button id="actAtk">攻撃 1000 (マナ1)</button>
+<button id="actDrain">強襲 1600 (マナ2)</button>
+<button id="actCharge" class="sub">マナ+2 / LP+400</button>
+<button id="actEnd" class="danger">ターン終了</button>
+</div>
+</div>
+<div id="log" class="log"></div>
+</div>
 </div>
 <script>
-let lp=[8000,8000,8000], mana=3;
-const logEl=document.getElementById('log'), stEl=document.getElementById('status');
-const log=(t)=>{ logEl.innerHTML = <div>・${t}</div> + logEl.innerHTML; };
-const render=()=>{ stEl.textContent=LP: ${lp[0]} / CPU-A: ${lp[1]} / CPU-B: ${lp[2]} / MANA: ${mana}; };
-document.getElementById('start').onclick=()=>{
-lp=[8000,8000,8000]; mana=3;
-const r=document.getElementById('room').value||'OFFLINE';
-log(「${document.getElementById('deck').value}」で開始（ルーム: ${r}）);
+const PREFIX = 'trinity-duel-v1-';
+let peer = null, hostConn = null, conns = [];
+let isHost = false, myId = null, roomCode = '';
+let state = {
+started: false,
+turn: 0,
+players: [], // {id, name, deck, lp, mana}
+logs: []
+};
+const $ = (id) => document.getElementById(id);
+const addLog = (msg) => {
+state.logs.unshift(msg);
+if (state.logs.length > 30) state.logs.pop();
+};
+const broadcast = () => {
+if (!isHost) return;
 render();
+conns.forEach(c => { if (c.open) c.send({ type: 'state', state }); });
 };
-document.getElementById('atk').onclick=()=>{
-if(mana<=0) return log('マナが足りません');
-mana--; lp[1]=Math.max(0,lp[1]-800);
-log('CPU-Aに800ダメージ！'); render();
+const render = () => {
+if (!state.started) {
+('lobby').classList.remove('hide');('game').classList.add('hide');
+const names = state.players.map(p => ${p.name}(${p.deck})).join(' / ');
+$('lobbyStatus').textContent = roomCode
+? 部屋番号: ${roomCode} ｜ 参加中(${state.players.length}/3): ${names}
+: '待機中...';
+if (isHost && state.players.length >= 2) {
+$('startArea').classList.remove('hide');
+}
+return;
+}
+$('lobby').classList.add('hide');
+('game').classList.remove('hide');('roomLabel').textContent = 部屋番号: ${roomCode}（あなたは ${state.players.find(p => p.id === myId)?.name || ''}）;
+const cur = state.players[state.turn];
+const isMyTurn = cur && cur.id === myId;
+$('turnBanner').textContent = cur
+? (isMyTurn ? ★ あなたのターン！（マナ: ${cur.mana}） : ${cur.name} のターン（待機中）)
+: 'ゲーム終了';
+$('players').innerHTML = state.players.map((p, idx) => <div class="card ${idx === state.turn ? 'turn' : ''} ${p.id === myId ? 'me' : ''} ${p.lp <= 0 ? 'dead' : ''}"> <div> <strong>${p.name}</strong>${p.id === myId ? '<span class="badge">YOU</span>' : ''} <div style="font-size:11px; color:#94a3b8;">${p.deck} ｜ マナ: ${p.mana}</div> </div> <div class="hp">LP ${p.lp}</div> </div>).join('');
+const targetSel = $('targetSel');
+const prev = targetSel.value;
+targetSel.innerHTML = state.players
+.filter(p => p.id !== myId && p.lp > 0)
+.map(p => <option value="${p.id}">${p.name} (LP ${p.lp})</option>).join('');
+if ([...targetSel.options].some(o => o.value === prev)) targetSel.value = prev;
+const aliveOthers = targetSel.options.length > 0;
+$('actAtk').disabled = !isMyTurn || !aliveOthers || cur.mana < 1;
+$('actDrain').disabled = !isMyTurn || !aliveOthers || cur.mana < 2;
+$('actCharge').disabled = !isMyTurn;
+$('actEnd').disabled = !isMyTurn;
+$('log').innerHTML = state.logs.map(t => <div>・${t}</div>).join('');
 };
-document.getElementById('drain').onclick=()=>{
-lp[2]=Math.max(0,lp[2]-500); mana=Math.min(10,mana+1);
-log('CPU-Bのリソースを削り、マナ+1'); render();
+const nextAliveTurn = () => {
+const alive = state.players.filter(p => p.lp > 0);
+if (alive.length <= 1) {
+addLog(🏆 勝者: ${alive[0] ? alive[0].name : '引き分け'}！);
+return;
+}
+for (let i = 1; i <= state.players.length; i++) {
+const idx = (state.turn + i) % state.players.length;
+if (state.players[idx].lp > 0) {
+state.turn = idx;
+state.players[idx].mana = Math.min(10, state.players[idx].mana + 1);
+addLog(▶ ${state.players[idx].name} のターン（マナ+1）);
+break;
+}
+}
 };
+const handleAction = (actorId, act) => {
+if (!isHost || !state.started) return;
+const cur = state.players[state.turn];
+if (!cur || cur.id !== actorId) return;
+if (act.kind === 'atk' || act.kind === 'drain') {
+const cost = act.kind === 'atk' ? 1 : 2;
+const dmg = act.kind === 'atk' ? 1000 : 1600;
+const tgt = state.players.find(p => p.id === act.targetId && p.lp > 0);
+if (!tgt || cur.mana < cost) return;
+cur.mana -= cost;
+tgt.lp = Math.max(0, tgt.lp - dmg);
+addLog(${cur.name} → ${tgt.name} に ${dmg} ダメージ！);
+if (tgt.lp === 0) addLog(💀 ${tgt.name} が脱落！);
+} else if (act.kind === 'charge') {
+cur.mana = Math.min(10, cur.mana + 2);
+cur.lp += 400;
+addLog(${cur.name} がチャージ（マナ+2 / LP+400）);
+} else if (act.kind === 'end') {
+nextAliveTurn();
+}
+broadcast();
+};
+const sendAction = (act) => {
+if (isHost) handleAction(myId, act);
+else if (hostConn && hostConn.open) hostConn.send({ type: 'action', act });
+};
+$('createBtn').onclick = () => {
+const name = $('name').value.trim() || 'P1';
+const deck = $('deck').value;
+roomCode = String(Math.floor(100000 + Math.random() * 900000));
+isHost = true;
+$('lobbyStatus').textContent = '部屋を作成中...';
+peer = new Peer(PREFIX + roomCode);
+peer.on('open', (id) => {
+myId = id;
+state.players = [{ id, name, deck, lp: 8000, mana: 3 }];
+render();
+});
+peer.on('connection', (conn) => {
+conn.on('data', (data) => {
+if (data.type === 'join') {
+if (state.started || state.players.length >= 3) {
+conn.send({ type: 'full' });
+return;
+}
+conns.push(conn);
+state.players.push({ id: conn.peer, name: data.name, deck: data.deck, lp: 8000, mana: 3 });
+broadcast();
+} else if (data.type === 'action') {
+handleAction(conn.peer, data.act);
+}
+});
+});
+peer.on('error', (err) => { $('lobbyStatus').textContent = '接続エラー: ' + err.type; });
+};
+$('joinBtn').onclick = () => {
+const code = $('roomInput').value.trim();
+if (code.length < 4) return $('lobbyStatus').textContent = '6桁の部屋番号を入力してください';
+const name = $('name').value.trim() || 'ゲスト';
+const deck = $('deck').value;
+roomCode = code;
+isHost = false;
+$('lobbyStatus').textContent = 部屋 ${code} に接続中...;
+peer = new Peer();
+peer.on('open', (id) => {
+myId = id;
+hostConn = peer.connect(PREFIX + code);
+hostConn.on('open', () => {
+hostConn.send({ type: 'join', name, deck });
+});
+hostConn.on('data', (data) => {
+if (data.type === 'state') {
+state = data.state;
+render();
+} else if (data.type === 'full') {
+$('lobbyStatus').textContent = '部屋が満員か、既に対戦が始まっています';
+}
+});
+});
+peer.on('error', () => { $('lobbyStatus').textContent = '部屋が見つかりませんでした'; });
+};
+$('startGameBtn').onclick = () => {
+if (!isHost) return;
+state.started = true;
+state.turn = 0;
+addLog(対戦開始！（参加: ${state.players.length}人）);
+broadcast();
+};
+('actAtk').onclick = () => sendAction({ kind: 'atk', targetId:('targetSel').value });
+('actDrain').onclick = () => sendAction({ kind: 'drain', targetId:('targetSel').value });
+('actCharge').onclick = () => sendAction({ kind: 'charge' });('actEnd').onclick = () => sendAction({ kind: 'end' });
 </script>
 </body>
 </html>
